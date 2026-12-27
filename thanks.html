@@ -29,6 +29,7 @@ table{width:100%;border-collapse:collapse;font:1rem Arial,Helvetica,sans-serif}
 th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #d6d6e6;overflow-wrap:anywhere;white-space:pre-line}
 th{width:36%;color:#232371}
 .btn.alt{background:#fff;color:#232371;border:2px solid #232371;padding:12px}
+.row>div>.btn{margin:8px 0}
 .btn.alt:hover{background:#f4f4fa}
 @media print{body{padding:0}.btn,.noprint{display:none}tr{break-inside:avoid}}
 </style></head><body>
@@ -42,8 +43,11 @@ th{width:36%;color:#232371}
 <p class="small" id="when"></p>
 <table><tbody id="rows"></tbody></table>
 <p>This is a copy of your enquiry, not a booking. Nothing is booked until we have confirmed it with you in writing.</p>
-<button class="btn alt" type="button" id="print">Print or save a copy</button>
-<p class="small noprint">To save it, choose "Save as PDF" where you would normally pick a printer. On a phone, you can also take a screenshot.</p>
+<div class="row noprint">
+<div><button class="btn alt" type="button" id="save">Save a copy (PDF)</button></div>
+<div><button class="btn alt" type="button" id="print">Print</button></div>
+</div>
+<p class="small noprint" id="saved" role="status"></p>
 </div>
 <a class="btn" href="./">Back to the empty legs list</a>
 <p class="foot">Lambourn Aviation<br>131 College Road, Southwater, Horsham, West Sussex RH13 9TJ, UK<br>+44 (0)1403 563856 &middot; +44 (0)7963 270284 &middot; <a href="mailto:lambournaviate@gmail.com">lambournaviate@gmail.com</a></p>
@@ -62,6 +66,59 @@ th{width:36%;color:#232371}
   });
   document.getElementById("when").textContent="Sent "+new Date(q.at).toLocaleString("en-GB",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
   document.getElementById("print").onclick=function(){window.print();};
+  document.getElementById("save").onclick=function(){
+    var note=document.getElementById("saved");
+    try{
+      var ref=(q.rows[0][1].match(/^L[A-Z]{1,2}\d+-\d+/)||[""])[0],n="Lambourn Aviation enquiry"+(ref?" "+ref:"")+".pdf";
+      var a=document.createElement("a"),u=URL.createObjectURL(makePdf());
+      a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(u);},60000);
+      note.textContent='Your copy is called "'+n+'". It should be in your Downloads folder.';
+    }catch(e){note.textContent="Sorry, that did not save. Please use Print, or take a screenshot.";}
+  };
+  // Draws the enquiry as a picture, so every alphabet works, and wraps it in a one-page PDF.
+  function makePdf(){
+    var W=1240,M=110,c=document.createElement("canvas"),x=c.getContext("2d"),F="Arial,Helvetica,sans-serif",ops=[],y;
+    function wrap(t,f,w){
+      x.font=f;var out=[];
+      t.split(/\r?\n/).forEach(function(l){
+        var cur="";
+        l.split(" ").forEach(function(d){
+          var next=cur?cur+" "+d:d;
+          if(x.measureText(next).width<=w){cur=next;return;}
+          if(cur)out.push(cur);cur="";
+          Array.from(d).forEach(function(ch){if(x.measureText(cur+ch).width>w){out.push(cur);cur="";}cur+=ch;});
+        });
+        out.push(cur);
+      });
+      return out;
+    }
+    function text(t,f,col,px,w,lh,al){var L=wrap(t,f,w);L.forEach(function(l,i){ops.push([l,f,col,px,y+i*lh,al||"left"]);});return L.length*lh;}
+    y=330;y+=text("Your enquiry","42px Georgia,serif","#232371",M,W-2*M,50)+14;
+    y+=text(document.getElementById("when").textContent,"24px "+F,"#555",M,W-2*M,32)+30;
+    var lines=[];
+    [].forEach.call(document.querySelectorAll("#rows tr"),function(tr){
+      var h=text(tr.children[0].textContent,"bold 27px "+F,"#232371",M+10,300,36),v=text(tr.children[1].textContent,"27px "+F,"#1c1c2e",M+340,W-2*M-350,36);
+      y+=Math.max(h,v)+12;lines.push(y-32);y+=16;
+    });
+    y+=20;y+=text("This is a copy of your enquiry, not a booking. Nothing is booked until we have confirmed it with you in writing.","27px "+F,"#1c1c2e",M,W-2*M,38)+60;
+    var H=Math.max(1754,y+200),fy=H-170;y=fy;
+    ["Lambourn Aviation","131 College Road, Southwater, Horsham, West Sussex RH13 9TJ, UK","+44 (0)1403 563856  \u00b7  +44 (0)7963 270284  \u00b7  lambournaviate@gmail.com"].forEach(function(t){y+=text(t,"22px "+F,"#555",W/2,W-2*M,32,"center");});
+    c.width=W;c.height=H;x.fillStyle="#fff";x.fillRect(0,0,W,H);
+    var g=document.querySelector(".la-logo");
+    if(g&&g.naturalWidth){var gw=560;x.drawImage(g,(W-gw)/2,80,gw,gw*g.naturalHeight/g.naturalWidth);}
+    x.fillStyle="#d6d6e6";lines.concat([fy-50]).forEach(function(l){x.fillRect(M,l,W-2*M,2);});
+    ops.forEach(function(o){x.font=o[1];x.fillStyle=o[2];x.textAlign=o[5];x.fillText(o[0],o[3],o[4]);});
+    var j=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]),pw=595.28,ph=(H*pw/W).toFixed(2);
+    var k="q "+pw+" 0 0 "+ph+" 0 0 cm /I Do Q",d="%PDF-1.4\n",at=[];
+    ["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Kids[3 0 R]/Count 1>>",
+     "<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+pw+" "+ph+"]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>",
+     "<</Type/XObject/Subtype/Image/Width "+W+"/Height "+H+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+j.length+">>\nstream\n"+j+"\nendstream",
+     "<</Length "+k.length+">>\nstream\n"+k+"\nendstream"].forEach(function(o,i){at.push(d.length);d+=(i+1)+" 0 obj\n"+o+"\nendobj\n";});
+    var xr=d.length;d+="xref\n0 6\n0000000000 65535 f \n"+at.map(function(n){return("000000000"+n).slice(-10)+" 00000 n \n";}).join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+xr+"\n%%EOF";
+    var b=new Uint8Array(d.length);for(var i=0;i<d.length;i++)b[i]=d.charCodeAt(i);
+    return new Blob([b],{type:"application/pdf"});
+  }
   document.getElementById("copy").hidden=false;
 })();
 </script></body></html>

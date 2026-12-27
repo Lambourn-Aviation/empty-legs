@@ -30,6 +30,8 @@ th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px soli
 th{width:36%;color:#232371}
 .btn.alt{background:#fff;color:#232371;border:2px solid #232371;padding:12px}
 .row>div>.btn{margin:8px 0}
+.keep{text-align:center;margin:0 0 .4em}
+#saved{text-align:center;margin:.3em 0}
 .btn.alt:hover{background:#f4f4fa}
 @media print{body{padding:0}.btn,.noprint{display:none}tr{break-inside:avoid}}
 </style></head><body>
@@ -37,17 +39,20 @@ th{width:36%;color:#232371}
 <img class="la-logo" src="logo.png" alt="Lambourn Aviation">
 <h1>Thank you</h1>
 <p class="sub">We have your enquiry and will be in touch as soon as we can.</p>
+<div id="keep" class="noprint" hidden>
+<p class="keep"><strong>Please save or print a copy for your records</strong> before you close this page, as it isn't sent by email.</p>
+<div class="row noprint">
+<div><button class="btn alt" type="button" id="save">Save a copy (PDF)</button></div>
+<div><button class="btn alt" type="button" id="print">Print</button></div>
+</div>
+<p class="small noprint" id="saved" role="status"></p>
+</div>
 <div class="box">If your flight is within the next two days, please call us as well: +44 (0)1403 563856 or +44 (0)7963 270284.</div>
 <div id="copy" hidden>
 <h2>Your enquiry</h2>
 <p class="small" id="when"></p>
 <table><tbody id="rows"></tbody></table>
 <p>This is a copy of your enquiry, not a booking. Nothing is booked until we have confirmed it with you in writing.</p>
-<div class="row noprint">
-<div><button class="btn alt" type="button" id="save">Save a copy (PDF)</button></div>
-<div><button class="btn alt" type="button" id="print">Print</button></div>
-</div>
-<p class="small noprint" id="saved" role="status"></p>
 </div>
 <a class="btn" href="./">Back to the empty legs list</a>
 <p class="foot">Lambourn Aviation<br>131 College Road, Southwater, Horsham, West Sussex RH13 9TJ, UK<br>+44 (0)1403 563856 &middot; +44 (0)7963 270284 &middot; <a href="mailto:lambournaviate@gmail.com">lambournaviate@gmail.com</a></p>
@@ -120,5 +125,6 @@ th{width:36%;color:#232371}
     return new Blob([b],{type:"application/pdf"});
   }
   document.getElementById("copy").hidden=false;
+  document.getElementById("keep").hidden=false;
 })();
 </script></body></html>

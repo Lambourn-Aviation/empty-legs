@@ -99,7 +99,11 @@ a{color:#232371}
     var c=window.AbortController?new AbortController():null,w=c&&setTimeout(function(){c.abort();},20000);
     fetch(f.action,{method:"POST",body:d,headers:{Accept:"application/json"},signal:c?c.signal:undefined})
       .then(function(r){return r.json().then(function(j){if(!r.ok||!j.success)throw 0;});})
-      .then(function(){location.href=go;})
+      .then(function(){
+        var o=[];d.forEach(function(v,k){if(v&&["access_key","subject","from_name","botcheck"].indexOf(k)<0)o.push([k,String(v)]);});
+        try{sessionStorage.setItem("la-enquiry",JSON.stringify({at:Date.now(),rows:o}));}catch(x){}
+        location.href=go;
+      })
       .catch(function(){
         b.disabled=false;b.textContent="Send enquiry";
         document.getElementById("errmail").href="mailto:lambournaviate@gmail.com?subject="+encodeURIComponent(d.get("subject"))+"&body="+encodeURIComponent(t.join("\n"));

@@ -1,0 +1,37 @@
+# Keeps the Enquire buttons opening the enquiry form after each daily refresh of index.html.
+# It only adds one line (enquiry-links.js) if the refresh has left it out. Safe to delete.
+name: Keep enquiry form connected
+on:
+  push:
+    branches: [main]
+    paths: [index.html]
+permissions:
+  contents: write
+  pages: write
+concurrency: keep-enquiry-form
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Add the line if it is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git clone -q --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          cd site
+          if grep -q 'src="enquiry-links.js"' index.html; then echo "Already connected"; exit 0; fi
+          test -f enquiry-links.js && test -f enquiry.html
+          python3 - <<'PY'
+          s = open("index.html", encoding="utf-8", newline="").read()
+          i = s.rfind("</body>")
+          if i < 0:
+              raise SystemExit("No closing body tag found; nothing changed")
+          open("index.html", "w", encoding="utf-8", newline="").write(s[:i] + '<script src="enquiry-links.js"></script>' + s[i:])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -am "Reconnect the Enquire buttons to the enquiry form"
+          git push -q origin main
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Could not request a site build"

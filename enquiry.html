@@ -30,12 +30,13 @@ a{color:#232371}
 <h1>Flight enquiry</h1>
 <p class="sub">Tell us what you need and we will reply with availability and a price. There is no obligation.</p>
 <div class="box" id="leg" hidden><strong>Your chosen flight</strong><br><span id="legtext"></span></div>
-<form action="https://formsubmit.co/lambournaviate@gmail.com" method="POST" target="_top" id="f">
-<input type="hidden" name="_subject" id="subject" value="Flight enquiry from the website">
-<input type="hidden" name="_template" value="table">
-<input type="hidden" name="_next" value="https://lambourn-aviation.github.io/empty-legs/thanks.html">
+<form action="https://api.web3forms.com/submit" method="POST" target="_top" id="f">
+<input type="hidden" name="access_key" value="870b0ebd-7eca-459c-a505-b1e69e4ac6a0">
+<input type="hidden" name="subject" id="subject" value="Flight enquiry from the website">
+<input type="hidden" name="from_name" value="Lambourn Aviation website">
+<input type="hidden" name="redirect" value="https://lambourn-aviation.github.io/empty-legs/thanks.html">
 <input type="hidden" name="Empty leg chosen" id="chosen" value="None: general enquiry">
-<div class="hide" aria-hidden="true"><label for="hp">Leave this empty</label><input type="text" name="_honey" id="hp" tabindex="-1" autocomplete="off"></div>
+<input type="checkbox" name="botcheck" class="hide" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div id="trip">
 <div class="row">
 <div><label for="from">Flying from</label><input id="from" name="From" required maxlength="100" placeholder="Town or airport"></div>
@@ -65,8 +66,9 @@ a{color:#232371}
 <label for="msg">Anything else? <span class="opt">(pets, onward car or helicopter, catering)</span></label>
 <textarea id="msg" name="Message" rows="4" maxlength="2000"></textarea>
 <label class="check"><input type="checkbox" name="Marketing OK" value="Yes"><span>Please email me now and then about empty legs and offers. You can stop these at any time.</span></label>
-<button class="btn" type="submit">Send enquiry</button>
-<p class="small">Please don't send passport or payment details here. We use what you send only to answer your enquiry, and for offers if you ticked the box. This form is delivered to us by a service called FormSubmit, which keeps a copy for 30 days.</p>
+<button class="btn" type="submit" id="send">Send enquiry</button>
+<div class="box" id="err" role="alert" hidden><strong>Sorry, that did not send.</strong> Please try again, or <a id="errmail" href="mailto:lambournaviate@gmail.com">email us your enquiry</a>, or call +44 (0)1403 563856.</div>
+<p class="small">Please don't send passport or payment details here. We use what you send only to answer your enquiry, and for offers if you ticked the box. This form is delivered to us by a service called Web3Forms, which also stores a copy.</p>
 </form>
 <p class="small">Prefer to talk? Call +44 (0)1403 563856 or +44 (0)7963 270284. <a href="./">Back to the empty legs list</a></p>
 <p class="foot">Lambourn Aviation<br>131 College Road, Southwater, Horsham, West Sussex RH13 9TJ, UK<br>+44 (0)1403 563856 &middot; +44 (0)7963 270284 &middot; <a href="mailto:lambournaviate@gmail.com">lambournaviate@gmail.com</a></p>
@@ -82,5 +84,28 @@ a{color:#232371}
   document.getElementById("subject").value="Empty leg enquiry: "+leg;
   var t=document.getElementById("trip");t.hidden=true;
   t.querySelectorAll("input").forEach(function(i){i.disabled=true;});
+})();
+</script>
+<script>
+(function(){
+  var f=document.getElementById("f"),b=document.getElementById("send"),e=document.getElementById("err");
+  if(!window.fetch||!window.FormData)return;
+  f.addEventListener("submit",function(ev){
+    ev.preventDefault();
+    if(b.disabled)return;
+    b.disabled=true;b.textContent="Sending...";e.hidden=true;
+    var d=new FormData(f),go=d.get("redirect"),t=[];d.delete("redirect");
+    d.forEach(function(v,k){if(v&&["access_key","subject","from_name","botcheck"].indexOf(k)<0)t.push(k+": "+v);});
+    var c=window.AbortController?new AbortController():null,w=c&&setTimeout(function(){c.abort();},20000);
+    fetch(f.action,{method:"POST",body:d,headers:{Accept:"application/json"},signal:c?c.signal:undefined})
+      .then(function(r){return r.json().then(function(j){if(!r.ok||!j.success)throw 0;});})
+      .then(function(){location.href=go;})
+      .catch(function(){
+        b.disabled=false;b.textContent="Send enquiry";
+        document.getElementById("errmail").href="mailto:lambournaviate@gmail.com?subject="+encodeURIComponent(d.get("subject"))+"&body="+encodeURIComponent(t.join("\n"));
+        e.hidden=false;
+      })
+      .then(function(){if(w)clearTimeout(w);});
+  });
 })();
 </script></body></html>

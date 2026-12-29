@@ -8,3 +8,8 @@
     a.target="_top";
   });
 })();
+// Loads the region buttons (regions.js).
+(function(){
+  if(!document.querySelector(".la-el table"))return;
+  var s=document.createElement("script");s.src="regions.js";document.body.appendChild(s);
+})();
